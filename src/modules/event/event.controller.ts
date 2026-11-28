@@ -1,0 +1,25 @@
+import type { Request, Response } from 'express';
+import { AppError } from '../../utils/appError.ts';
+import { createEventService } from './event.service.ts';
+import type { CreateEventInput } from './event.types.ts';
+
+export async function createEventController(
+  req: Request<Record<string, never>, unknown, CreateEventInput>,
+  res: Response
+): Promise<void> {
+  if (!req.user) {
+    throw new AppError(401, 'Authentication required');
+  }
+
+  if (req.user.role !== 'organizer') {
+    throw new AppError(403, 'Permission denied');
+  }
+
+  const data = await createEventService(req.body, req.user.id);
+
+  res.status(201).json({
+    success: true,
+    message: 'Event created successfully',
+    data,
+  });
+}
