@@ -1,6 +1,6 @@
 import type { z } from 'zod';
 import type { PublicUser } from '../auth/auth.types.ts';
-import type { createEventSchema } from './event.validation.ts';
+import type { createEventSchema, getEventByIdSchema } from './event.validation.ts';
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
 
@@ -15,4 +15,12 @@ export interface EventRecord extends Omit<CreateEventRecord, 'date' | 'price'> {
   price: string;
   created_at: Date;
   updated_at: Date;
+}
+
+export interface GetEventByIdLocals {
+  validatedParams: z.infer<typeof getEventByIdSchema>;
+}
+
+export interface EventWithOrganizer extends EventRecord {
+  organizer: Pick<PublicUser, 'id' | 'name' | 'email'>;
 }

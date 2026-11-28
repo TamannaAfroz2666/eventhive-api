@@ -1,8 +1,24 @@
-import { createEvent, getAllEvents } from './event.model.ts';
-import type { CreateEventInput, CreateEventRecord, EventRecord } from './event.types.ts';
+import { AppError } from '../../utils/appError.ts';
+import { createEvent, getAllEvents, getEventById } from './event.model.ts';
+import type {
+  CreateEventInput,
+  CreateEventRecord,
+  EventRecord,
+  EventWithOrganizer,
+} from './event.types.ts';
 
 export function getAllEventsService(): Promise<EventRecord[]> {
   return getAllEvents();
+}
+
+export async function getEventByIdService(id: EventRecord['id']): Promise<EventWithOrganizer> {
+  const event = await getEventById(id);
+
+  if (!event) {
+    throw new AppError(404, 'Event not found');
+  }
+
+  return event;
 }
 
 export async function createEventService(

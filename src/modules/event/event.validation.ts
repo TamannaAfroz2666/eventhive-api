@@ -19,3 +19,12 @@ export const createEventValidation: RequestHandler = (req, res, next): void => {
   res.locals.validationResult = createEventSchema.safeParse(req.body);
   next();
 };
+
+export const getEventByIdSchema = z.object({
+  id: z.uuid(),
+});
+
+export const getEventByIdValidation: RequestHandler = (req, res, next): void => {
+  res.locals.paramsValidationResult = getEventByIdSchema.safeParse(req.params);
+  next();
+};

@@ -6,9 +6,13 @@ export const handleValidation: RequestHandler = (
   res,
   next
 ): void => {
-  const result = res.locals.validationResult as
+  const paramsResult = res.locals.paramsValidationResult as
     | ZodSafeParseResult<unknown>
     | undefined;
+  const bodyResult = res.locals.validationResult as
+    | ZodSafeParseResult<unknown>
+    | undefined;
+  const result = paramsResult ?? bodyResult;
 
   if (!result) {
     next(new Error('Validation middleware is missing'));
@@ -26,6 +30,10 @@ export const handleValidation: RequestHandler = (
     return;
   }
 
-  req.body = result.data;
+  if (paramsResult) {
+    res.locals.validatedParams = result.data;
+  } else {
+    req.body = result.data;
+  }
   next();
 };

@@ -1,5 +1,5 @@
 import { pool } from '../../config/db.ts';
-import type { CreateEventRecord, EventRecord } from './event.types.ts';
+import type { CreateEventRecord, EventRecord, EventWithOrganizer } from './event.types.ts';
 
 export async function getAllEvents(): Promise<EventRecord[]> {
   const result = await pool.query<EventRecord>(
@@ -12,6 +12,26 @@ export async function getAllEvents(): Promise<EventRecord[]> {
   );
 
   return result.rows;
+}
+
+export async function getEventById(
+  id: EventRecord['id']
+): Promise<EventWithOrganizer | undefined> {
+  const result = await pool.query<EventWithOrganizer>(
+    `
+      SELECT e.id, e.title, e.description, e.category, e.date, e.location,
+        e.total_seats, e.available_seats, ROUND(e.price, 2) AS price,
+        e.organizer_id,
+        json_build_object('id', u.id, 'name', u.name, 'email', u.email) AS organizer,
+        e.created_at, e.updated_at
+      FROM events AS e
+      JOIN users AS u ON e.organizer_id = u.id
+      WHERE e.id = $1
+    `,
+    [id]
+  );
+
+  return result.rows[0];
 }
 
 export async function createEvent(input: CreateEventRecord): Promise<EventRecord> {
