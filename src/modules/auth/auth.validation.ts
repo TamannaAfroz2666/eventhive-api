@@ -24,6 +24,13 @@ export  const signupSchema = z.object({
 
 export type SignupInput = z.infer<typeof signupSchema>;
 
+export const loginSchema = signupSchema.pick({ email: true, password: true });
+
+export const loginValidation: RequestHandler = (req, res, next): void => {
+  res.locals.validationResult = loginSchema.safeParse(req.body);
+  next();
+};
+
 export const signupValidation: RequestHandler = (
   req,
   res,

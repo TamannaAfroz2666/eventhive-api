@@ -1,5 +1,20 @@
 import { pool } from '../../config/db.ts';
-import type { CreateUserInput, PublicUser } from './auth.types.ts';
+import type { CreateUserInput, LoginUserRecord, PublicUser } from './auth.types.ts';
+
+export async function findUserByEmail(
+  email: string
+): Promise<LoginUserRecord | undefined> {
+  const result = await pool.query<LoginUserRecord>(
+    `
+      SELECT id, name, email, role, password
+      FROM users
+      WHERE email = $1
+    `,
+    [email]
+  );
+
+  return result.rows[0];
+}
 
 export async function createUser(
   input: CreateUserInput
