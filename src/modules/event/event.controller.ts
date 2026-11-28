@@ -1,7 +1,20 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../../utils/appError.ts';
-import { createEventService } from './event.service.ts';
+import { createEventService, getAllEventsService } from './event.service.ts';
 import type { CreateEventInput } from './event.types.ts';
+
+export async function getAllEventsController(
+  _req: Request,
+  res: Response
+): Promise<void> {
+  const data = await getAllEventsService();
+
+  res.status(200).json({
+    success: true,
+    message: 'Events retrieved successfully',
+    data,
+  });
+}
 
 export async function createEventController(
   req: Request<Record<string, never>, unknown, CreateEventInput>,

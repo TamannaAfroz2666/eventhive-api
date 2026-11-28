@@ -1,6 +1,19 @@
 import { pool } from '../../config/db.ts';
 import type { CreateEventRecord, EventRecord } from './event.types.ts';
 
+export async function getAllEvents(): Promise<EventRecord[]> {
+  const result = await pool.query<EventRecord>(
+    `
+      SELECT id, title, description, category, date, location, total_seats,
+        available_seats, ROUND(price, 2) AS price, organizer_id, created_at, updated_at
+      FROM events
+      ORDER BY created_at DESC
+    `
+  );
+
+  return result.rows;
+}
+
 export async function createEvent(input: CreateEventRecord): Promise<EventRecord> {
   const result = await pool.query<EventRecord>(
     `

@@ -1,5 +1,9 @@
-import { createEvent } from './event.model.ts';
+import { createEvent, getAllEvents } from './event.model.ts';
 import type { CreateEventInput, CreateEventRecord, EventRecord } from './event.types.ts';
+
+export function getAllEventsService(): Promise<EventRecord[]> {
+  return getAllEvents();
+}
 
 export async function createEventService(
   input: CreateEventInput,
