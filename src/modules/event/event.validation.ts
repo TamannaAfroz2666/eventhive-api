@@ -29,6 +29,8 @@ export const getEventByIdValidation: RequestHandler = (req, res, next): void => 
   next();
 };
 
+export const deleteEventValidation = getEventByIdValidation;
+
 export const updateEventSchema = createEventSchema.partial().refine(
   (input): boolean => Object.values(input).some((value) => value !== undefined),
   'Provide at least one updatable event field'

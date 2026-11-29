@@ -99,6 +99,28 @@ export async function countConfirmedTickets(
   return Number(result.rows[0].sold);
 }
 
+export async function hasConfirmedBookings(
+  client: PoolClient,
+  id: EventRecord['id']
+): Promise<boolean> {
+  const result = await client.query<{ has_confirmed_bookings: boolean }>(
+    `
+      SELECT EXISTS (
+        SELECT 1 FROM bookings WHERE event_id = $1 AND status = 'confirmed'
+      ) AS has_confirmed_bookings
+    `,
+    [id]
+  );
+  return result.rows[0].has_confirmed_bookings;
+}
+
+export async function deleteEvent(
+  client: PoolClient,
+  id: EventRecord['id']
+): Promise<void> {
+  await client.query('DELETE FROM events WHERE id = $1', [id]);
+}
+
 const updateColumns = {
   title: 'title',
   description: 'description',

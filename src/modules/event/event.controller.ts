@@ -2,6 +2,7 @@ import type { Request, Response } from 'express';
 import { AppError } from '../../utils/appError.ts';
 import {
   createEventService,
+  deleteEventService,
   getAllEventsService,
   getEventByIdService,
   updateEventService,
@@ -78,5 +79,30 @@ export async function updateEventController(
     success: true,
     message: 'Event updated successfully',
     data,
+  });
+}
+
+export async function deleteEventController(
+  req: Request,
+  res: Response<unknown, GetEventByIdLocals>
+): Promise<void> {
+  const user = req.user;
+  if (!user) {
+    throw new AppError(401, 'Authentication required');
+  }
+
+  await deleteEventService(
+    res.locals.validatedParams.id,
+    (organizerId: EventRecord['organizer_id']): void => {
+      if (user.role !== 'organizer' || organizerId !== user.id) {
+        throw new AppError(403, 'Permission denied');
+      }
+    }
+  );
+
+  res.status(200).json({
+    success: true,
+    message: 'Event deleted successfully',
+    data: null,
   });
 }

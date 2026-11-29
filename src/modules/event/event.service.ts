@@ -1,10 +1,13 @@
+import { DatabaseError } from 'pg';
 import { withTransaction } from '../../config/db.ts';
 import { AppError } from '../../utils/appError.ts';
 import {
   countConfirmedTickets,
   createEvent,
+  deleteEvent,
   getAllEvents,
   getEventById,
+  hasConfirmedBookings,
   lockEventForUpdate,
   updateEvent,
 } from './event.model.ts';
@@ -54,6 +57,37 @@ export async function getEventByIdService(id: EventRecord['id']): Promise<EventW
   }
 
   return event;
+}
+
+export function deleteEventService(
+  id: EventRecord['id'],
+  checkPermission: (organizerId: EventRecord['organizer_id']) => void
+): Promise<void> {
+  return withTransaction(async (client): Promise<void> => {
+    const event = await lockEventForUpdate(client, id);
+    if (!event) {
+      throw new AppError(404, 'Event not found');
+    }
+    checkPermission(event.organizer_id);
+
+    const confirmedBookingsMessage = 'Cannot delete an event with confirmed bookings';
+    if (await hasConfirmedBookings(client, id)) {
+      throw new AppError(400, confirmedBookingsMessage);
+    }
+
+    try {
+      await deleteEvent(client, id);
+    } catch (error: unknown) {
+      if (
+        error instanceof DatabaseError &&
+        error.code === '23503' &&
+        error.message === confirmedBookingsMessage
+      ) {
+        throw new AppError(400, confirmedBookingsMessage);
+      }
+      throw error;
+    }
+  });
 }
 
 export async function createEventService(
