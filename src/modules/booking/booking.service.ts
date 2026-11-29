@@ -2,8 +2,19 @@ import { withTransaction } from '../../config/db.ts';
 import { AppError } from '../../utils/appError.ts';
 import { lockEventForUpdate } from '../event/event.model.ts';
 import type { EventRecord } from '../event/event.types.ts';
-import { calculateBookingTotal, createBooking, decrementAvailableSeats } from './booking.model.ts';
-import type { BookingRecord, CreateBookingInput, CreateBookingRecord } from './booking.types.ts';
+import {
+  calculateBookingTotal,
+  createBooking,
+  decrementAvailableSeats,
+  getUserBookings,
+} from './booking.model.ts';
+import type { BookingRecord, CreateBookingInput, CreateBookingRecord, UserBooking } from './booking.types.ts';
+
+export function getUserBookingsService(
+  attendeeId: BookingRecord['attendee_id']
+): Promise<UserBooking[]> {
+  return getUserBookings(attendeeId);
+}
 
 export function createBookingService(
   input: CreateBookingInput,
