@@ -4,6 +4,7 @@ import type {
   CreateEventRecord,
   EventRecord,
   EventWithOrganizer,
+  LockedEvent,
   UpdateEventRecord,
 } from './event.types.ts';
 
@@ -76,9 +77,9 @@ export async function createEvent(input: CreateEventRecord): Promise<EventRecord
 export async function lockEventForUpdate(
   client: PoolClient,
   id: EventRecord['id']
-): Promise<Pick<EventRecord, 'organizer_id'> | undefined> {
-  const result = await client.query<Pick<EventRecord, 'organizer_id'>>(
-    'SELECT organizer_id FROM events WHERE id = $1 FOR UPDATE',
+): Promise<LockedEvent | undefined> {
+  const result = await client.query<LockedEvent>(
+    'SELECT organizer_id, date, available_seats, price FROM events WHERE id = $1 FOR UPDATE',
     [id]
   );
   return result.rows[0];

@@ -31,6 +31,8 @@ export interface GetEventByIdLocals {
   validatedParams: z.infer<typeof getEventByIdSchema>;
 }
 
+export type LockedEvent = Pick<EventRecord, 'organizer_id' | 'date' | 'available_seats' | 'price'>;
+
 export interface EventWithOrganizer extends EventRecord {
   organizer: Pick<PublicUser, 'id' | 'name' | 'email'>;
 }
