@@ -28,3 +28,14 @@ export const getEventByIdValidation: RequestHandler = (req, res, next): void => 
   res.locals.paramsValidationResult = getEventByIdSchema.safeParse(req.params);
   next();
 };
+
+export const updateEventSchema = createEventSchema.partial().refine(
+  (input): boolean => Object.values(input).some((value) => value !== undefined),
+  'Provide at least one updatable event field'
+);
+
+export const updateEventValidation: RequestHandler = (req, res, next): void => {
+  res.locals.paramsValidationResult = getEventByIdSchema.safeParse(req.params);
+  res.locals.validationResult = updateEventSchema.safeParse(req.body);
+  next();
+};

@@ -1,7 +1,12 @@
 import type { Request, Response } from 'express';
 import { AppError } from '../../utils/appError.ts';
-import { createEventService, getAllEventsService, getEventByIdService } from './event.service.ts';
-import type { CreateEventInput, GetEventByIdLocals } from './event.types.ts';
+import {
+  createEventService,
+  getAllEventsService,
+  getEventByIdService,
+  updateEventService,
+} from './event.service.ts';
+import type { CreateEventInput, EventRecord, GetEventByIdLocals, UpdateEventInput } from './event.types.ts';
 
 export async function getAllEventsController(
   _req: Request,
@@ -46,6 +51,32 @@ export async function createEventController(
   res.status(201).json({
     success: true,
     message: 'Event created successfully',
+    data,
+  });
+}
+
+export async function updateEventController(
+  req: Request<{ id: string }, unknown, UpdateEventInput>,
+  res: Response<unknown, GetEventByIdLocals>
+): Promise<void> {
+  const user = req.user;
+  if (!user) {
+    throw new AppError(401, 'Authentication required');
+  }
+
+  const data = await updateEventService(
+    res.locals.validatedParams.id,
+    req.body,
+    (organizerId: EventRecord['organizer_id']): void => {
+      if (user.role !== 'organizer' || organizerId !== user.id) {
+        throw new AppError(403, 'Permission denied');
+      }
+    }
+  );
+
+  res.status(200).json({
+    success: true,
+    message: 'Event updated successfully',
     data,
   });
 }

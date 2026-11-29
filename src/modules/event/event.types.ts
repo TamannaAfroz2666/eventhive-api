@@ -1,8 +1,18 @@
 import type { z } from 'zod';
 import type { PublicUser } from '../auth/auth.types.ts';
-import type { createEventSchema, getEventByIdSchema } from './event.validation.ts';
+import type {
+  createEventSchema,
+  getEventByIdSchema,
+  updateEventSchema,
+} from './event.validation.ts';
 
 export type CreateEventInput = z.infer<typeof createEventSchema>;
+
+export type UpdateEventInput = z.infer<typeof updateEventSchema>;
+
+export interface UpdateEventRecord extends UpdateEventInput {
+  available_seats?: number;
+}
 
 export interface CreateEventRecord extends CreateEventInput {
   available_seats: number;

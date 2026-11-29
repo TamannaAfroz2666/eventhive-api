@@ -12,17 +12,17 @@ export const handleValidation: RequestHandler = (
   const bodyResult = res.locals.validationResult as
     | ZodSafeParseResult<unknown>
     | undefined;
-  const result = paramsResult ?? bodyResult;
-
-  if (!result) {
+  if (!paramsResult && !bodyResult) {
     next(new Error('Validation middleware is missing'));
     return;
   }
 
-  if (!result.success) {
+  const failure = paramsResult?.success === false ? paramsResult : bodyResult;
+
+  if (failure?.success === false) {
     res.status(400).json({
       success: false,
-      errors: result.error.issues.map((issue) => ({
+      errors: failure.error.issues.map((issue) => ({
         field: issue.path.join('.'),
         message: issue.message,
       })),
@@ -30,10 +30,11 @@ export const handleValidation: RequestHandler = (
     return;
   }
 
-  if (paramsResult) {
-    res.locals.validatedParams = result.data;
-  } else {
-    req.body = result.data;
+  if (paramsResult?.success) {
+    res.locals.validatedParams = paramsResult.data;
+  }
+  if (bodyResult?.success) {
+    req.body = bodyResult.data;
   }
   next();
 };
