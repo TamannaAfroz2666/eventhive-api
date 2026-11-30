@@ -22,6 +22,7 @@ export const handleValidation: RequestHandler = (
   if (failure?.success === false) {
     res.status(400).json({
       success: false,
+      ...(res.locals.useErrorMessage === true ? { message: 'Validation Error' } : {}),
       errors: failure.error.issues.map((issue) => ({
         field: issue.path.join('.'),
         message: issue.message,

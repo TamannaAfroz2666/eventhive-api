@@ -4,11 +4,49 @@ import { lockEventForUpdate } from '../event/event.model.ts';
 import type { EventRecord } from '../event/event.types.ts';
 import {
   calculateBookingTotal,
+  cancelBooking,
   createBooking,
   decrementAvailableSeats,
+  getBookingEventId,
   getUserBookings,
+  lockBookingForUpdate,
+  restoreAvailableSeats,
 } from './booking.model.ts';
 import type { BookingRecord, CreateBookingInput, CreateBookingRecord, UserBooking } from './booking.types.ts';
+
+export function cancelBookingService(
+  id: BookingRecord['id'],
+  checkPermission: (attendeeId: BookingRecord['attendee_id']) => void
+): Promise<BookingRecord> {
+  return withTransaction(async (client): Promise<BookingRecord> => {
+    const eventId = await getBookingEventId(client, id);
+    if (!eventId) {
+      throw new AppError(404, 'Booking not found');
+    }
+
+    const event = await lockEventForUpdate(client, eventId);
+    if (!event) {
+      throw new AppError(404, 'Booking not found');
+    }
+
+    const booking = await lockBookingForUpdate(client, id, eventId);
+    if (!booking) {
+      throw new AppError(404, 'Booking not found');
+    }
+    checkPermission(booking.attendee_id);
+
+    if (booking.status === 'cancelled') {
+      throw new AppError(409, 'Booking is already cancelled');
+    }
+    if (event.date.getTime() <= Date.now()) {
+      throw new AppError(400, 'Cannot cancel a booking after the event has started');
+    }
+
+    const cancelledBooking = await cancelBooking(client, id);
+    await restoreAvailableSeats(client, eventId, booking.tickets_booked);
+    return cancelledBooking;
+  });
+}
 
 export function getUserBookingsService(
   attendeeId: BookingRecord['attendee_id']

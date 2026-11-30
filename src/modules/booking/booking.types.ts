@@ -1,9 +1,15 @@
 import type { z } from 'zod';
 import type { PublicUser } from '../auth/auth.types.ts';
 import type { EventRecord } from '../event/event.types.ts';
-import type { createBookingSchema } from './booking.validation.ts';
+import type { cancelBookingSchema, createBookingSchema } from './booking.validation.ts';
 
 export type CreateBookingInput = z.infer<typeof createBookingSchema>;
+
+export interface CancelBookingLocals {
+  validatedParams: z.infer<typeof cancelBookingSchema>;
+}
+
+export type LockedBooking = Pick<BookingRecord, 'attendee_id' | 'status' | 'tickets_booked'>;
 
 export interface CreateBookingRecord extends CreateBookingInput {
   attendee_id: PublicUser['id'];

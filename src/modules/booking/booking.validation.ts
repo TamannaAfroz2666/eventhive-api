@@ -11,3 +11,12 @@ export const createBookingValidation: RequestHandler = (req, res, next): void =>
   next();
 };
 
+export const cancelBookingSchema = z.object({
+  id: z.uuid({ error: 'Booking ID must be a valid UUID' }),
+});
+
+export const cancelBookingValidation: RequestHandler = (req, res, next): void => {
+  res.locals.paramsValidationResult = cancelBookingSchema.safeParse(req.params);
+  next();
+};
+

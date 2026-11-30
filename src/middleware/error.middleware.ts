@@ -2,6 +2,11 @@ import type { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
 import { AppError } from '../utils/appError';
 
+export function useErrorMessage(_req: Request, res: Response, next: NextFunction): void {
+  res.locals.useErrorMessage = true;
+  next();
+}
+
 export function errorHandler(
   error: unknown,
   _req: Request,
@@ -13,11 +18,14 @@ export function errorHandler(
     return;
   }
 
+  const useMessage = res.locals.useErrorMessage === true;
+  const messageKey = useMessage ? 'message' : 'error';
+
   if (error instanceof ZodError) {
     res.status(400).json({
       success: false,
-      error: 'Validation failed',
-      details: error.issues.map((issue) => ({
+      [messageKey]: useMessage ? 'Validation Error' : 'Validation failed',
+      [useMessage ? 'errors' : 'details']: error.issues.map((issue) => ({
         field: issue.path.join('.'),
         message: issue.message,
       })),
@@ -28,7 +36,7 @@ export function errorHandler(
   if (error instanceof AppError) {
     res.status(error.statusCode).json({
       success: false,
-      error: error.message,
+      [messageKey]: error.message,
     });
     return;
   }
@@ -37,7 +45,7 @@ export function errorHandler(
 
   res.status(500).json({
     success: false,
-    error: 'Internal server error',
+    [messageKey]: 'Internal server error',
   });
 }
 

@@ -5,9 +5,71 @@ import type {
   BookingRecord,
   CreateBookingInput,
   CreateBookingRecord,
+  LockedBooking,
   UserBooking,
   UserBookingRow,
 } from './booking.types.ts';
+
+export async function getBookingEventId(
+  client: PoolClient,
+  id: BookingRecord['id']
+): Promise<BookingRecord['event_id'] | undefined> {
+  const result = await client.query<Pick<BookingRecord, 'event_id'>>(
+    'SELECT event_id FROM bookings WHERE id = $1',
+    [id]
+  );
+  return result.rows[0]?.event_id;
+}
+
+export async function lockBookingForUpdate(
+  client: PoolClient,
+  id: BookingRecord['id'],
+  eventId: BookingRecord['event_id']
+): Promise<LockedBooking | undefined> {
+  const result = await client.query<LockedBooking>(
+    `
+      SELECT attendee_id, status, tickets_booked
+      FROM bookings
+      WHERE id = $1 AND event_id = $2
+      FOR UPDATE
+    `,
+    [id, eventId]
+  );
+  return result.rows[0];
+}
+
+export async function cancelBooking(
+  client: PoolClient,
+  id: BookingRecord['id']
+): Promise<BookingRecord> {
+  const result = await client.query<BookingRecord>(
+    `
+      UPDATE bookings SET status = 'cancelled' WHERE id = $1
+      RETURNING id, event_id, attendee_id, tickets_booked, total_price::text AS total_price,
+        status, created_at, updated_at
+    `,
+    [id]
+  );
+  const booking = result.rows[0];
+  if (!booking) {
+    throw new Error('Booking update returned no result');
+  }
+  return booking;
+}
+
+export async function restoreAvailableSeats(
+  client: PoolClient,
+  eventId: BookingRecord['event_id'],
+  ticketsBooked: BookingRecord['tickets_booked']
+): Promise<void> {
+  const result = await client.query(
+    'UPDATE events SET available_seats = available_seats + $2 WHERE id = $1',
+    [eventId, ticketsBooked]
+  );
+  if (result.rowCount !== 1) {
+    throw new Error('Event seat update returned no result');
+  }
+}
 
 export async function getUserBookings(
   attendeeId: BookingRecord['attendee_id']
