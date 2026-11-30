@@ -1,6 +1,6 @@
 import type { Request, Response, NextFunction } from 'express';
 import { ZodError } from 'zod';
-import { AppError } from '../utils/appError';
+import { AppError } from '../utils/appError.ts';
 
 export function useErrorMessage(_req: Request, res: Response, next: NextFunction): void {
   res.locals.useErrorMessage = true;
